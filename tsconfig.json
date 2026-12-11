@@ -12,6 +12,7 @@
 		"playwright.config.ts",
 		"drizzle.config.ts",
 		"drizzle/**/*.ts",
+		"scripts/**/*.ts",
 		"tests/**/*.ts"
 	]
 }
