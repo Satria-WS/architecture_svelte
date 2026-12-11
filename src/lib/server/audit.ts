@@ -3,8 +3,8 @@ import { auditLogs } from './db/schema';
 
 export async function writeAuditLog(input: {
 	userId: number | null;
-	action: 'create' | 'update' | 'delete' | 'toggle' | 'login' | 'logout';
-	resource: 'task' | 'session';
+	action: 'create' | 'update' | 'delete' | 'toggle' | 'login' | 'logout' | 'register';
+	resource: 'task' | 'session' | 'user';
 	resourceId?: number;
 }) {
 	await dbInstance

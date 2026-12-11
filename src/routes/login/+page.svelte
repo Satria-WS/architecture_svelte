@@ -23,6 +23,7 @@
 		/>
 		<button type="submit">Masuk</button>
 		{#if form?.message}<p role="alert">{form.message}</p>{/if}
+		<p class="register-link">Belum punya akun? <a href="/register">Daftar di sini</a>.</p>
 	</form>
 </main>
 
@@ -70,5 +71,10 @@
 	.login-card [role='alert'] {
 		margin: 4px 0 0;
 		color: #be123c;
+	}
+
+	.register-link {
+		margin: 4px 0 0;
+		text-align: center;
 	}
 </style>

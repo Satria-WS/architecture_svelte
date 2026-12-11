@@ -6,6 +6,7 @@ export const handle = async ({ event, resolve }) => {
 	const pathname = event.url.pathname;
 	const publicPath =
 		pathname === '/login' ||
+		pathname === '/register' ||
 		pathname === '/health' ||
 		pathname === '/ready' ||
 		pathname.startsWith('/_app/') ||

@@ -1,6 +1,16 @@
 import { and, eq } from 'drizzle-orm';
 import type { NewTask } from './schema';
 import { dbInstance, tasks } from './index';
+import { users } from './schema';
+
+export async function createUser(email: string, passwordHash: string) {
+	const [user] = await dbInstance
+		.insert(users)
+		.values({ email, passwordHash })
+		.onConflictDoNothing({ target: users.email })
+		.returning();
+	return user ?? null;
+}
 
 /**
  * Create a new task record.

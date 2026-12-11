@@ -1,5 +1,17 @@
 import { z } from 'zod';
 
+export const registrationSchema = z.object({
+	email: z
+		.string()
+		.trim()
+		.toLowerCase()
+		.email('Masukkan alamat email yang valid.')
+		.max(254, 'Alamat email terlalu panjang.'),
+	password: z.string().min(12, 'Kata sandi harus memiliki minimal 12 karakter.')
+});
+
+export type RegistrationInput = z.infer<typeof registrationSchema>;
+
 /**
  * Zod schema for task creation validation.
  *
