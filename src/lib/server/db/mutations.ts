@@ -1,0 +1,79 @@
+import { eq } from 'drizzle-orm';
+import type { NewTask } from './schema';
+import { dbInstance, tasks } from './index';
+
+/**
+ * Create a new task record.
+ *
+ * The caller is responsible for validating the payload first — see
+ * `src/lib/features/tasks/schemas.ts` (`CreateTaskDto`).
+ */
+export async function createTask(data: NewTask) {
+	const [result] = await dbInstance.insert(tasks).values(data).returning();
+	return result;
+}
+
+/**
+ * Update an existing task record.
+ *
+ * Fields not present in `data` are left untouched (the `??` fallback makes this
+ * explicit rather than relying on Drizzle's defaults).
+ */
+export async function updateTask(id: number, data: Partial<NewTask>) {
+	const [result] = await dbInstance
+		.update(tasks)
+		.set({
+			...(data.title === undefined ? {} : { title: data.title }),
+			...(data.description === undefined ? {} : { description: data.description }),
+			...(data.status === undefined ? {} : { status: data.status }),
+			...(data.dueDate === undefined ? {} : { dueDate: data.dueDate }),
+			updatedAt: new Date()
+		})
+		.where(eq(tasks.id, id))
+		.returning();
+
+	if (!result) {
+		throw new Error('Task not found');
+	}
+
+	return result;
+}
+
+/**
+ * Delete a task record by ID.
+ */
+export async function deleteTask(id: number) {
+	const result = await dbInstance.delete(tasks).where(eq(tasks.id, id)).execute();
+	return result.changes > 0;
+}
+
+/**
+ * Fetch a single task record by ID.
+ */
+export async function getTaskById(id: number) {
+	const task = await dbInstance.select().from(tasks).where(eq(tasks.id, id)).get();
+	return task;
+}
+
+/**
+ * Cycle a task through the status pipeline: todo → in_progress → done → todo.
+ */
+export async function toggleTaskStatus(id: number) {
+	const task = await dbInstance.select().from(tasks).where(eq(tasks.id, id)).get();
+
+	if (!task) {
+		throw new Error('Task not found');
+	}
+
+	const statusOrder = ['todo', 'in_progress', 'done'] as const;
+	const currentStatus = task.status as (typeof statusOrder)[number];
+	const currentIndex = statusOrder.indexOf(currentStatus);
+	const nextIndex = (currentIndex + 1) % statusOrder.length;
+
+	return await updateTask(id, {
+		status: statusOrder[nextIndex],
+		updatedAt: new Date()
+	});
+}
+
+export type { NewTask };

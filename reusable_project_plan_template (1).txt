@@ -1,0 +1,306 @@
+================================================================================
+PROJECT IMPLEMENTATION PLAN: Svelte Simple Task CRUD
+================================================================================
+
+1. PROJECT METADATA AND OVERVIEW
+--------------------------------------------------------------------------------
+* Project Title: Simple Task Manager
+* Version / Date: v1.0.0 - 2026-12-11
+* Core Purpose: Provide a simple task application that supports creating,
+  reading, updating, completing, and deleting tasks.
+* Target Roles: Single local user; authentication is not included in MVP.
+* Architecture: SvelteKit 3 + Svelte 5 - server-rendered application +
+  route-oriented structure + feature-based modules
+
+
+2. DEPENDENCIES AND INSTALLATION
+--------------------------------------------------------------------------------
+The project already contains Svelte 5, SvelteKit 3, Vite 8, Tailwind CSS 4,
+Vitest, Playwright, ESLint, Prettier, and TypeScript.
+
+[Step 2.1] Install application dependencies
+  npm install drizzle-orm better-sqlite3 zod lucide-svelte
+  npm install -D drizzle-kit @types/better-sqlite3 @sveltejs/adapter-node
+
+[Step 2.2] Optional UI dependencies
+  # npm install bits-ui
+  # npm install clsx tailwind-merge
+
+[Step 2.3] Project type
+  This repository currently uses the Svelte library template. Convert it into
+  a SvelteKit application before implementing CRUD features.
+
+  - Remove package-publication settings that are not needed by the app.
+  - Configure @sveltejs/adapter-node in svelte.config.js.
+  - Keep server code outside the browser bundle.
+
+[Step 2.4] Database
+  Use SQLite with better-sqlite3.
+  Store the database in a persistent local file, for example:
+    DATABASE_URL=data/app.sqlite
+
+  SQLite is suitable for this MVP because it has:
+  - low setup cost;
+  - a single application process;
+  - low-to-medium write volume;
+  - local or internal-tool deployment.
+
+  Do not add PostgreSQL or another database unless the deployment changes to
+  multiple application instances or a hosted shared database.
+
+
+3. DATABASE SCHEMA AND CORE ENTITIES
+--------------------------------------------------------------------------------
+Define the database schema in:
+  src/lib/server/db/schema.ts
+
+* Entity: Task
+  - id: integer; primary key; auto increment
+  - title: text; required; minimum 1 character; maximum 100 characters
+  - description: text; optional; maximum 500 characters
+  - status: text; allowed values are "todo", "in_progress", "done"
+  - dueDate: text; optional; ISO date format YYYY-MM-DD
+  - createdAt: timestamp; default to the current time
+  - updatedAt: timestamp; update whenever the task changes
+
+* MVP relationship
+  - The MVP contains only the Task entity.
+  - Do not add Category or authentication until the core CRUD is stable.
+  - Add userId and authentication-based query scoping in a future version.
+
+* SQLite requirements
+  - Enable foreign-key checks.
+  - Enable WAL mode for local read/write concurrency.
+  - Add an index for task status if filtering is used frequently.
+  - Keep migrations under version control.
+  - Add a backup script or documented backup procedure.
+
+
+4. DIRECTORY STRUCTURE
+--------------------------------------------------------------------------------
+Follow this layout. Keep route files thin. Do not execute SQL inside
++page.svelte or reusable components.
+
+├── data/                            # SQLite database file
+├── drizzle/                         # Generated Drizzle migrations
+├── public/
+├── src/
+│   ├── routes/
+│   │   ├── +layout.svelte          # Root layout and navigation
+│   │   ├── +page.server.ts         # Redirect to /tasks
+│   │   ├── +page.svelte            # Optional landing page
+│   │   ├── +error.svelte           # Global error state
+│   │   └── tasks/
+│   │       ├── +page.server.ts     # Load task list and process create action
+│   │       ├── +page.svelte        # Task list, search, filter, and create form
+│   │       └── [id]/
+│   │           ├── +page.server.ts # Load task detail and process update/delete
+│   │           └── +page.svelte    # Task detail and edit form
+│   │
+│   ├── features/
+│   │   └── tasks/
+│   │       ├── components/
+│   │       │   ├── task-form.svelte
+│   │       │   ├── task-card.svelte
+│   │       │   └── task-table.svelte
+│   │       ├── server/
+│   │       │   ├── queries.ts      # Database SELECT operations
+│   │       │   └── mutations.ts    # Database INSERT, UPDATE, DELETE operations
+│   │       ├── schemas.ts          # Zod create and update schemas
+│   │       └── types.ts            # Task DTO and filter types
+│   │
+│   ├── lib/
+│   │   ├── components/
+│   │   │   ├── ui/                 # Button, input, badge, dialog
+│   │   │   └── shared/             # Navbar, empty state, alert
+│   │   └── server/
+│   │       ├── db/
+│   │       │   ├── index.ts        # Database client and SQLite configuration
+│   │       │   └── schema.ts       # Drizzle table definitions
+│   │       └── env.ts              # Validated server environment variables
+│   │
+│   └── app.d.ts
+├── .env
+├── .env.example
+├── drizzle.config.ts
+├── svelte.config.js
+└── tests/
+    └── tasks/
+        ├── task-schema.spec.ts
+        ├── task-server.spec.ts
+        └── tasks.e2e.ts
+
+
+5. FEATURE SPECIFICATIONS
+--------------------------------------------------------------------------------
+[Feature: Task CRUD]
+
+* Server loads and queries
+  - getTasks({ search, status }): return tasks filtered by optional search text
+    and task status.
+  - getTaskById(id): return one task or null.
+  - getTaskStats(): return counts for todo, in_progress, and done tasks.
+
+* Server actions
+  - create: validate FormData; insert one task; invalidate task data; return
+    success or field-specific validation errors.
+  - update: validate task ID and FormData; update one task; return success or
+    field-specific validation errors.
+  - delete: validate task ID; delete one task; invalidate task data.
+  - toggle: change a task between todo and done.
+
+* User interface
+  - Display tasks in a responsive table or card layout.
+  - Provide title, description, status, and due-date fields.
+  - Provide search and status filter controls.
+  - Provide an empty state when no tasks match.
+  - Display pending, success, error, and not-found states.
+  - Use use:enhance for form submission.
+  - Ask for confirmation before deleting a task.
+  - Do not perform database operations in components.
+
+
+6. CODING RULES AND AI AGENT GUARDRAILS
+--------------------------------------------------------------------------------
+[Rule 1] Naming conventions
+  - Use kebab-case for all files and directories.
+  - Use PascalCase for Svelte components and exported data types.
+  - Use camelCase for variables, functions, and object properties.
+  - Use Svelte 5 runes: $state, $derived, and $effect.
+
+[Rule 2] Dependency direction
+  - src/routes/** may import src/features/** and src/lib/**.
+  - src/features/** may import src/lib/**.
+  - src/features/** must not import src/routes/**.
+  - One feature must not import another feature directly.
+  - Move shared code to src/lib/.
+
+[Rule 3] Reads, mutations, and UI
+  - Do not execute direct SQL or Drizzle queries inside +page.svelte.
+  - Put database SELECT operations in src/features/tasks/server/queries.ts.
+  - Put INSERT, UPDATE, and DELETE operations in
+    src/features/tasks/server/mutations.ts.
+  - Use +page.server.ts only for loads, FormData parsing, action routing,
+    validation, redirects, and response handling.
+  - Reusable Svelte components must not access the database.
+
+[Rule 4] Validation
+  - Validate all server FormData with Zod.
+  - Validate dynamic route parameters such as [id] as positive integers.
+  - Return field-specific errors using each field's input name.
+  - Use fail(statusCode, result) for validation failures.
+  - Check whether a task exists before update or delete.
+
+[Rule 5] Action response
+  Use this response shape:
+
+    type TaskActionResult = {
+      success: boolean;
+      message: string;
+      errors?: Record<string, string[]>;
+    };
+
+[Rule 6] Security
+  - Never expose DATABASE_URL or server secrets to browser code.
+  - Never trust FormData values before server-side validation.
+  - Use POST actions for every create, update, and delete operation.
+  - Use a CSRF-safe SvelteKit form flow.
+  - Add userId to each task and scope every query and mutation when
+    authentication is implemented later.
+
+[Rule 7] Svelte rules
+  - Use Svelte 5 syntax and runes for new components.
+  - Avoid legacy let-based reactive state in new code.
+  - Use $props() for component inputs.
+  - Use {#if}, {#each}, and {@const} for template control flow.
+  - Use the #lib alias for shared imports.
+
+[Rule 8] Server/client boundary
+  - Files below src/lib/server/** may only run on the server.
+  - Do not import database modules from .svelte or browser-only modules.
+  - Keep DTO and schema data serializable between server and client.
+
+
+7. ARCHITECTURE QUALITY ASSESSMENT
+--------------------------------------------------------------------------------
+[Result]
+  The architecture is suitable for an MVP and for an internal or personal CRUD
+  application.
+
+[Strengths]
+  - Route files remain thin.
+  - Database logic is separated from Svelte components.
+  - Reads and writes are divided into separate modules.
+  - Zod provides a clear server validation boundary.
+  - Unit tests and E2E tests are planned.
+  - Feature modules are easy to find and extend.
+
+[Required changes for this repository]
+  - Convert the current Svelte library project into a SvelteKit application.
+  - Configure @sveltejs/adapter-node.
+  - Remove package-publication settings from package.json if they are unused.
+  - Keep SQLite configuration under src/lib/server/**.
+  - Store the SQLite file in a persistent mounted directory in production.
+  - Include migration and backup steps in deployment instructions.
+
+[SQLite limitations]
+  - Good: local apps, MVPs, internal tools, and low-concurrency workloads.
+  - Not ideal: high concurrent writes, many replicas, or serverless deployment
+    without persistent disk storage.
+  - Do not use SQLite for deployment if the application will run as multiple
+    independent instances without a shared, writable volume.
+
+
+8. STEP-BY-STEP EXECUTION ROADMAP
+--------------------------------------------------------------------------------
+[Status and completion rules]
+  - Use [ ] for a step that has not been completed.
+  - Use [x] for a step that has been implemented and verified.
+  - Keep [ ] when implementation exists but tests or validation are incomplete.
+  - Mark [x] immediately after the work and its required verification are complete.
+  - Do not mark [x] only because code was written.
+  - Do not mark [x] for a parent phase; mark only the individual steps.
+  - If a step is blocked, keep [ ] and add a short explanation below the step.
+  - Do not remove or renumber completed steps.
+  - Preserve the original step text and change only [ ] into [x].
+
+[PHASE 1] Project Setup and Infrastructure
+  [x] Convert the repository from Svelte library mode to SvelteKit app mode.
+  [x] Configure @sveltejs/adapter-node 
+  in svelte.config.js.
+  [x] Install SQLite, Drizzle, Zod, and Lucide dependencies.
+  [x] Create and validate DATABASE_URL in src/lib/server/env.ts.
+  [x] Create the SQLite database client in src/lib/server/db/index.ts.
+  [x] Define the Task table in src/lib/server/db/schema.ts.
+  [x] Add drizzle.config.ts and create the initial migration.
+  [x] Enable WAL mode and verify SQLite persistent storage.
+  [x] Add a small seed script for development.
+
+[PHASE 2] Core CRUD implementation
+  [x] Create TaskDto, filter types, and Zod schemas.
+  [x] Implement getTasks and getTaskById.
+  [x] Implement getTaskStats.
+  [x] Implement createTask, updateTask, deleteTask, and toggleTaskStatus.
+  [x] Implement not-found and validation handling.
+  [x] Add unit tests for schemas and server functions.
+
+[PHASE 3] SvelteKit routes and UI
+  [x] Create /tasks/+page.server.ts.
+  [x] Create /tasks/+page.svelte.
+  [x] Create /tasks/[id]/+page.server.ts.
+  [x] Create /tasks/[id]/+page.svelte.
+  [x] Create TaskForm, TaskCard, TaskTable, and EmptyState components.
+  [x] Enable progressive enhancement with use:enhance.
+  [x] Add search and status filtering.
+  [x] Add pending, success, error, empty, and not-found states.
+
+[PHASE 4] Verification and delivery
+  [x] Add Vitest tests for validation and server logic.
+  [x] Add Playwright tests for create, read, update, and delete.
+  [x] Verify keyboard accessibility and mobile layout.
+  [x] Run npm run check.
+  [x] Run npm run lint.
+  [x] Run npm run test.
+  [x] Run npm run build.
+  [x] Document SQLite setup, migrations, backup, and development commands.
+===============================================================================
