@@ -6,7 +6,7 @@ import { dbInstance, tasks } from './index';
  * Create a new task record.
  *
  * The caller is responsible for validating the payload first — see
- * `src/lib/features/tasks/schemas.ts` (`CreateTaskDto`).
+ * `src/lib/server/db/validate.ts`.
  */
 export async function createTask(data: NewTask) {
 	const [result] = await dbInstance.insert(tasks).values(data).returning();
@@ -16,8 +16,7 @@ export async function createTask(data: NewTask) {
 /**
  * Update an existing task record.
  *
- * Fields not present in `data` are left untouched (the `??` fallback makes this
- * explicit rather than relying on Drizzle's defaults).
+ * Fields omitted from `data` are left untouched.
  */
 export async function updateTask(id: number, ownerId: number, data: Partial<NewTask>) {
 	const [result] = await dbInstance

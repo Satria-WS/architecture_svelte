@@ -1,159 +1,150 @@
-# Task Manager - SvelteKit CRUD Application
+# Task Manager
 
-A SQLite-backed task management application built with Svelte 5 and SvelteKit.
+Aplikasi pengelola tugas sederhana dengan Svelte 5, SvelteKit, TypeScript, Drizzle ORM, dan SQLite.
+Panduan ini ditujukan untuk membantu developer baru memahami alur dan lokasi kode sebelum mengubahnya.
 
-## Features
+## Mulai menjalankan aplikasi
 
-- **CRUD Operations**: Create, Read, Update, Delete tasks
-- **Status Tracking**: Todo → In Progress → Done workflow
-- **Filtering & Search**: Find tasks by title, description, or status
-- **Due Dates**: Set deadlines for tasks
-- **Responsive UI**: Works on desktop and mobile
+1. Pasang dependency:
 
-## Getting Started
+   ```bash
+   npm install
+   ```
 
-### Installation
+2. Buat file `.env` dari contoh:
 
-```bash
-npm install
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   Atur `ADMIN_EMAIL` dan `ADMIN_PASSWORD` di `.env`. Jangan commit file `.env` atau data database.
+
+3. Buat schema database dan akun admin lokal:
+
+   ```bash
+   npm run db:migrate
+   npm run db:seed
+   ```
+
+4. Jalankan aplikasi:
+
+   ```bash
+   npm run dev
+   ```
+
+Buka URL lokal yang ditampilkan Vite di terminal.
+
+## Cara membaca alur aplikasi
+
+Contoh saat pengguna membuka daftar tugas:
+
+```text
+Browser
+  -> src/routes/tasks/+page.server.ts (load)
+  -> src/lib/features/tasks/server/queries.ts
+  -> src/lib/server/db/index.ts
+  -> SQLite
+  -> data kembali ke +page.svelte dan komponen task
 ```
 
-### Development Server
+Contoh saat pengguna mengubah data melalui form:
 
-```bash
-npm run dev
+```text
+Form di halaman
+  -> server action di +page.server.ts
+  -> validasi dengan Zod
+  -> fungsi mutation task
+  -> operasi Drizzle
+  -> SQLite
+  -> hasil sukses atau error kembali ke halaman
 ```
 
-The app will be available at `http://localhost:5173`.
+Route server adalah batas antara browser dan backend. Komponen `.svelte` menampilkan data dan
+mengirim form; komponen tidak boleh mengakses database atau mengimpor kode dari `src/lib/server/`.
 
-### Build for Production
+## Tanggung jawab folder
+
+| Lokasi                               | Tanggung jawab                                                                     |
+| ------------------------------------ | ---------------------------------------------------------------------------------- |
+| `src/routes/`                        | Halaman, pemuatan data, server actions, redirect, dan respons HTTP                 |
+| `src/lib/features/tasks/components/` | Tampilan yang khusus untuk fitur task                                              |
+| `src/lib/features/tasks/server/`     | Query dan fungsi task yang dipanggil route server                                  |
+| `src/lib/server/db/`                 | Koneksi SQLite, definisi tabel, validasi server, dan operasi database              |
+| `src/lib/server/auth.ts`             | Hash password dan pengelolaan session                                              |
+| `drizzle/`                           | Riwayat perubahan schema database; jangan mengedit database produksi secara manual |
+| `scripts/`                           | Perintah operasional yang dijalankan secara sengaja dari terminal                  |
+| `tests/`                             | Unit test dan test browser                                                         |
+
+### Route yang sering dibaca
+
+- `/login`: `src/routes/login/+page.server.ts` memeriksa kredensial dan membuat session.
+- `/tasks`: `src/routes/tasks/+page.server.ts` memuat daftar, filter, dan menangani aksi task.
+- `/tasks/new`: `src/routes/tasks/new/+page.server.ts` memvalidasi dan membuat task.
+- `/tasks/[id]`: `src/routes/tasks/[id]/+page.server.ts` memuat, mengubah, dan menghapus task.
+- `src/hooks.server.ts`: membaca session pada request dan menerapkan kontrol global.
+
+## Istilah penting
+
+- **Route**: pasangan file SvelteKit yang membentuk halaman atau endpoint.
+- **Load function**: fungsi server untuk mengambil data yang dibutuhkan halaman.
+- **Server action**: fungsi server yang menerima form `POST` dan memproses perubahan.
+- **Schema**: aturan bentuk dan validitas data, misalnya batas panjang judul task.
+- **Query**: operasi membaca database.
+- **Mutation**: operasi yang mengubah database, seperti membuat atau menghapus task.
+- **Migration**: perubahan schema database yang disimpan sebagai file dan dapat diterapkan berurutan.
+- **Session**: bukti login yang disimpan sebagai cookie aman dan diverifikasi server.
+- **`ownerId`**: identitas pemilik task; setiap query/mutation harus membatasi data ke pemiliknya.
+
+## Cara menambahkan perubahan kecil
+
+Untuk menambah field pada form task:
+
+1. Periksa tipe/schema task dan validasi server.
+2. Tambahkan field ke form dan tampilkan error validasi bila input tidak valid.
+3. Pastikan server action meneruskan field yang sudah tervalidasi ke mutation.
+4. Ubah schema Drizzle dan buat migration dengan `npm run db:generate`.
+5. Terapkan migration lokal dengan `npm run db:migrate`.
+6. Tambahkan test untuk perilaku baru, lalu jalankan pemeriksaan di bawah.
+
+Jangan menerima `ownerId` dari form. Ambil identitas pengguna dari `locals.user` di server. Untuk setiap
+perubahan database, cari pola yang sudah ada sebelum membuat helper baru.
+
+## Pemeriksaan sebelum selesai
 
 ```bash
+npm run check
+npm run lint
+npm run test
+npm run test:e2e
 npm run build
-npm run preview
 ```
 
-## Database
+- `check`: pemeriksaan tipe TypeScript dan Svelte.
+- `lint`: pemeriksaan format Prettier dan aturan ESLint.
+- `test`: unit test.
+- `test:e2e`: test browser, termasuk alur login dan pemeriksaan aksesibilitas otomatis.
+- `build`: memastikan aplikasi dapat dibangun untuk production.
 
-This application uses SQLite with Drizzle ORM. The database file is located at `data/app.sqlite`.
+E2E menggunakan nilai admin dari environment dan menyiapkan database sebelum tes. Jangan jalankan E2E
+terhadap database production.
 
-### Database Operations
-
-- **Generate migrations**: `npm run db:generate`
-- **Run migrations**: `npm run db:migrate`
-- **Seed development data**: `npm run db:seed`
-- **Create and verify an online backup**: `npm run db:backup`
-- **Reset an existing administrator password from `.env`**: `npm run db:reset-admin`
-
-### SQLite setup
-
-The default database path is `data/app.sqlite`. Set `DATABASE_URL` in `.env` to use another local SQLite file.
+## Perintah database
 
 ```bash
-npm run db:migrate
-npm run db:seed
-npm run dev
+npm run db:generate      # Buat file migration dari perubahan schema
+npm run db:migrate       # Terapkan migration
+npm run db:seed          # Buat admin lokal dan data contoh bila diperlukan
+npm run db:reset-admin   # Perbarui password admin dari .env dan cabut session aktif
+npm run db:backup        # Buat backup SQLite online dan periksa integritasnya
 ```
 
-Do not commit real user data from `data/app.sqlite`. Create a consistent SQLite online backup while the application is running:
+Backup disimpan di `backups/` dan tidak boleh dimasukkan ke Git. Untuk restore, hentikan aplikasi,
+pulihkan file backup ke lokasi database, lalu jalankan migration dan verifikasi endpoint `/ready`.
+Di production, simpan backup terenkripsi di luar host dan uji proses restore berkala.
 
-```bash
-npm run db:backup
-```
+## Batas penggunaan SQLite
 
-The command writes a timestamped file under `backups/` using SQLite's online backup API and verifies
-it with `integrity_check`. Store backups outside the application host and encrypt them using your
-storage provider or backup system. Periodically test a restore to a separate database before relying
-on it.
-
-Restore only while the application is stopped:
-
-```powershell
-Copy-Item backups\app-<timestamp>.sqlite data\app.sqlite -Force
-```
-
-After restore, run `npm run db:migrate` and verify `/ready` returns `{"status":"ready"}`.
-The readiness endpoint checks database connectivity; it does not expose database details.
-
-## Authentication and production security
-
-- Set `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD` of at least 12 characters.
-- Run `npm run db:migrate`, then `npm run db:seed` before the first production start.
-- Production must receive `DATABASE_URL` and run behind HTTPS.
-- Session cookies use `HttpOnly`, `Secure` under HTTPS, and `SameSite=Strict`.
-- Security headers, owner-scoped mutations, audit logs, and login rate limiting are enabled.
-- Put SQLite on an encrypted persistent volume; the application cannot provide disk encryption itself.
-- Keep regular encrypted backups and test restores.
-- Run migrations and deployments from a single instance for SQLite write consistency.
-- `/health` is a liveness check; `/ready` checks SQLite availability for local process supervision.
-- Playwright runs axe-core checks on login and the authenticated task list; these automated checks
-  supplement, but do not replace, manual keyboard and screen-reader testing.
-- CI runs CodeQL analysis and dependency audit; review alerts and Dependabot updates before release.
-
-## Project Structure
-
-```
-myapp/
-├── data/              # SQLite database file
-├── drizzle/           # Drizzle migrations
-├── src/
-│   ├── lib/
-│   │   ├── features/  # Task-specific logic and components
-│   │   │   └── tasks/
-│   │   │       ├── components/     # Reusable UI components
-│   │   │       └── server/         # Query and mutation functions
-│   │   ├── server/      # Database client and schema
-│   │   │   ├── db/
-│   │   │   │   ├── index.ts    # Database connection
-│   │   │   │   ├── schema.ts   # Table definitions
-│   │   │   │   ├── queries.ts  # SELECT operations
-│   │   │   │   ├── mutations.ts # INSERT/UPDATE/DELETE operations
-│   │   │   │   ├── types.ts    # DTO and filter types
-│   │   │   │   └── validate.ts # Zod validation schemas
-│   │   └── components/ui/     # Reusable UI components (Button, Input)
-│   ├── routes/
-│   │   ├── +page.svelte       # Home page (redirects to /tasks)
-│   │   ├── tasks/
-│   │   │   ├── +page.server.ts      # Task list with search/filter
-│   │   │   ├── +page.svelte         # Tasks listing UI
-│   │   │   ├── new/
-│   │   │   │   └── +page.server.ts  # Create task form handler
-│   │   │   └── [id]/
-│   │   │       └── +page.server.ts  # Task detail, edit, delete
-│   └── app.d.ts
-├── package.json
-├── vite.config.ts
-├── tsconfig.json
-```
-
-## Development Workflow
-
-1. **Start dev server**: `npm run dev`
-2. **Create a task**: Go to `/tasks/new` and fill out the form
-3. **View tasks**: Browse `/tasks` with optional filters
-4. **Edit/Delete**: Click action buttons on any task card
-
-## Available Scripts
-
-```bash
-npm run dev                    # Start development server
-npm run build                  # Build for production
-npm run preview                # Preview production build
-npm run check                  # Type check with svelte-check
-npm run lint                   # Lint with prettier and eslint
-npm run format                 # Format code with prettier
-npm run test                   # Run unit tests
-npm run test:e2e               # Run Playwright tests
-```
-
-## Database Commands
-
-```bash
-npm run db:generate            # Generate new migrations
-npm run db:migrate             # Apply migrations to database
-npm run db:studio              # Open Drizzle Studio (local dev)
-```
-
-## License
-
-MIT
+SQLite sesuai untuk aplikasi lokal atau deployment satu instance dengan persistent storage. Jangan
+menjalankan beberapa instance aplikasi yang masing-masing menulis ke file SQLite sendiri. Enkripsi
+disk/backup, TLS, firewall/WAF, monitoring, dan pengujian penetrasi harus disediakan atau diverifikasi
+di lingkungan deployment; source code saja tidak membuktikan kontrol tersebut.
