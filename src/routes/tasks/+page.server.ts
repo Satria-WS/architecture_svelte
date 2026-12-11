@@ -1,4 +1,4 @@
-import { fail } from '@sveltejs/kit';
+import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { getTasks, getTaskStats } from '../../lib/features/tasks/server/queries';
 import {
@@ -8,8 +8,10 @@ import {
 	getTaskById
 } from '../../lib/features/tasks/server/mutations';
 import { createTaskSchema } from '../../lib/server/db/validate';
+import { writeAuditLog } from '../../lib/server/audit';
 
-export const load: PageServerLoad = async ({ url }) => {
+export const load: PageServerLoad = async ({ url, locals }) => {
+	if (!locals.user) throw redirect(303, '/login');
 	const search = url.searchParams.get('search') ?? '';
 	const requestedStatus = url.searchParams.get('status');
 	const status =
@@ -18,18 +20,19 @@ export const load: PageServerLoad = async ({ url }) => {
 			: '';
 
 	return {
-		tasks: await getTasks({
+		tasks: await getTasks(locals.user.id, {
 			search,
 			status
 		}),
-		stats: await getTaskStats(),
+		stats: await getTaskStats(locals.user.id),
 		search,
 		statusFilter: status
 	};
 };
 
 export const actions: Actions = {
-	create: async ({ request }) => {
+	create: async ({ request, locals }) => {
+		if (!locals.user) throw redirect(303, '/login');
 		const formData = await request.formData();
 		const data = Object.fromEntries(formData);
 
@@ -44,17 +47,20 @@ export const actions: Actions = {
 		}
 
 		await createTask({
+			ownerId: locals.user.id,
 			...result.data,
 			description: result.data.description ?? null,
 			dueDate: result.data.dueDate ?? null
 		});
 
+		await writeAuditLog({ userId: locals.user.id, action: 'create', resource: 'task' });
 		return {
 			success: true,
 			message: 'Tugas berhasil dibuat'
 		};
 	},
-	toggle: async ({ request }) => {
+	toggle: async ({ request, locals }) => {
+		if (!locals.user) throw redirect(303, '/login');
 		const formData = await request.formData();
 		const id = Number(formData.get('id'));
 
@@ -65,14 +71,20 @@ export const actions: Actions = {
 			});
 		}
 
-		if (!(await getTaskById(id))) {
+		if (!(await getTaskById(id, locals.user.id))) {
 			return fail(404, {
 				success: false,
 				message: 'Tugas tidak ditemukan'
 			});
 		}
 
-		const task = await toggleTaskStatus(id);
+		const task = await toggleTaskStatus(id, locals.user.id);
+		await writeAuditLog({
+			userId: locals.user.id,
+			action: 'toggle',
+			resource: 'task',
+			resourceId: id
+		});
 		return {
 			success: true,
 			message: 'Status tugas berhasil diperbarui',
@@ -80,7 +92,8 @@ export const actions: Actions = {
 			status: task.status
 		};
 	},
-	delete: async ({ request }) => {
+	delete: async ({ request, locals }) => {
+		if (!locals.user) throw redirect(303, '/login');
 		const formData = await request.formData();
 		const id = Number(formData.get('id'));
 
@@ -91,19 +104,25 @@ export const actions: Actions = {
 			});
 		}
 
-		if (!(await getTaskById(id))) {
+		if (!(await getTaskById(id, locals.user.id))) {
 			return fail(404, {
 				success: false,
 				message: 'Tugas tidak ditemukan'
 			});
 		}
 
-		if (!(await deleteTask(id))) {
+		if (!(await deleteTask(id, locals.user.id))) {
 			return fail(404, {
 				success: false,
 				message: 'Tugas tidak ditemukan'
 			});
 		}
+		await writeAuditLog({
+			userId: locals.user.id,
+			action: 'delete',
+			resource: 'task',
+			resourceId: id
+		});
 		return {
 			success: true,
 			message: 'Tugas berhasil dihapus',

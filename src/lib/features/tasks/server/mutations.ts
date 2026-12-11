@@ -9,12 +9,14 @@ import type { NewTask } from '../../../server/db/schema';
 
 // Create a new task - wrapper for input validation and transformation
 export async function createTask(data: {
+	ownerId: number;
 	title: string;
 	description: string | null;
 	status: string;
 	dueDate: string | null;
 }) {
 	return _createTask({
+		ownerId: data.ownerId,
 		title: data.title,
 		description: data.description,
 		status: data.status,
@@ -26,9 +28,10 @@ export async function createTask(data: {
 // Update a task - wrapper for input validation and transformation
 export async function updateTask(
 	id: number,
+	ownerId: number,
 	data: { title?: string; description?: string | null; status?: string; dueDate?: string | null }
 ) {
-	return _updateTask(id, {
+	return _updateTask(id, ownerId, {
 		title: data.title,
 		description: data.description,
 		status: data.status,
@@ -38,16 +41,16 @@ export async function updateTask(
 }
 
 // Delete a task
-export async function deleteTask(id: number) {
-	return _deleteTask(id);
+export async function deleteTask(id: number, ownerId: number) {
+	return _deleteTask(id, ownerId);
 }
 
 // Get a task by ID
-export async function getTaskById(id: number) {
-	return _getTaskById(id);
+export async function getTaskById(id: number, ownerId: number) {
+	return _getTaskById(id, ownerId);
 }
 
 // Toggle task status (cycle through todo → in_progress → done → todo)
-export async function toggleTaskStatus(id: number) {
-	return _toggleTaskStatus(id);
+export async function toggleTaskStatus(id: number, ownerId: number) {
+	return _toggleTaskStatus(id, ownerId);
 }

@@ -27,7 +27,7 @@ vite.config.ts.timestamp-*
 test-results
 
 # SQLite Database
-!data/app.sqlite
+data/app.sqlite
 data/app.sqlite-shm
 data/app.sqlite-wal
 data/app.sqlite-journal

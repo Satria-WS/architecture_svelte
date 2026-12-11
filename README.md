@@ -65,6 +65,17 @@ Restore a backup with:
 Copy-Item data/app.sqlite.backup data/app.sqlite -Force
 ```
 
+## Authentication and production security
+
+- Set `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD` of at least 12 characters.
+- Run `npm run db:migrate`, then `npm run db:seed` before the first production start.
+- Production must receive `DATABASE_URL` and run behind HTTPS.
+- Session cookies use `HttpOnly`, `Secure` under HTTPS, and `SameSite=Strict`.
+- Security headers, owner-scoped mutations, audit logs, and login rate limiting are enabled.
+- Put SQLite on an encrypted persistent volume; the application cannot provide disk encryption itself.
+- Keep regular encrypted backups and test restores.
+- Run migrations and deployments from a single instance for SQLite write consistency.
+
 ## Project Structure
 
 ```

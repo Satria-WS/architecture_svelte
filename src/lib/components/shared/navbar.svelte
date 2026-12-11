@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
+	let { user }: { user: { email: string } | null } = $props();
 </script>
 
 <nav class="navbar">
@@ -18,6 +19,11 @@
 		>
 			Tugas Saya
 		</a>
+		{#if user}
+			<form method="POST" action="/logout">
+				<button type="submit" class="nav-link">Keluar</button>
+			</form>
+		{/if}
 	</div>
 </nav>
 

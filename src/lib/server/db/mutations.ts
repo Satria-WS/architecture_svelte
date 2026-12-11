@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { NewTask } from './schema';
 import { dbInstance, tasks } from './index';
 
@@ -19,7 +19,7 @@ export async function createTask(data: NewTask) {
  * Fields not present in `data` are left untouched (the `??` fallback makes this
  * explicit rather than relying on Drizzle's defaults).
  */
-export async function updateTask(id: number, data: Partial<NewTask>) {
+export async function updateTask(id: number, ownerId: number, data: Partial<NewTask>) {
 	const [result] = await dbInstance
 		.update(tasks)
 		.set({
@@ -29,7 +29,7 @@ export async function updateTask(id: number, data: Partial<NewTask>) {
 			...(data.dueDate === undefined ? {} : { dueDate: data.dueDate }),
 			updatedAt: new Date()
 		})
-		.where(eq(tasks.id, id))
+		.where(and(eq(tasks.id, id), eq(tasks.ownerId, ownerId)))
 		.returning();
 
 	if (!result) {
@@ -42,24 +42,35 @@ export async function updateTask(id: number, data: Partial<NewTask>) {
 /**
  * Delete a task record by ID.
  */
-export async function deleteTask(id: number) {
-	const result = await dbInstance.delete(tasks).where(eq(tasks.id, id)).execute();
+export async function deleteTask(id: number, ownerId: number) {
+	const result = await dbInstance
+		.delete(tasks)
+		.where(and(eq(tasks.id, id), eq(tasks.ownerId, ownerId)))
+		.execute();
 	return result.changes > 0;
 }
 
 /**
  * Fetch a single task record by ID.
  */
-export async function getTaskById(id: number) {
-	const task = await dbInstance.select().from(tasks).where(eq(tasks.id, id)).get();
+export async function getTaskById(id: number, ownerId: number) {
+	const task = await dbInstance
+		.select()
+		.from(tasks)
+		.where(and(eq(tasks.id, id), eq(tasks.ownerId, ownerId)))
+		.get();
 	return task;
 }
 
 /**
  * Cycle a task through the status pipeline: todo → in_progress → done → todo.
  */
-export async function toggleTaskStatus(id: number) {
-	const task = await dbInstance.select().from(tasks).where(eq(tasks.id, id)).get();
+export async function toggleTaskStatus(id: number, ownerId: number) {
+	const task = await dbInstance
+		.select()
+		.from(tasks)
+		.where(and(eq(tasks.id, id), eq(tasks.ownerId, ownerId)))
+		.get();
 
 	if (!task) {
 		throw new Error('Task not found');
@@ -70,7 +81,7 @@ export async function toggleTaskStatus(id: number) {
 	const currentIndex = statusOrder.indexOf(currentStatus);
 	const nextIndex = (currentIndex + 1) % statusOrder.length;
 
-	return await updateTask(id, {
+	return await updateTask(id, ownerId, {
 		status: statusOrder[nextIndex],
 		updatedAt: new Date()
 	});

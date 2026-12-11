@@ -125,7 +125,9 @@
 			</form>
 
 			{#if form?.success}<p aria-live="polite" class="success-message">{form.message}</p>{/if}
-			{#if form?.errors}<p class="form-error">Periksa kembali data tugas.</p>{/if}
+			{#if form && 'errors' in form && form.errors}<p class="form-error">
+					Periksa kembali data tugas.
+				</p>{/if}
 		</div>
 
 		<aside class="delete-card">

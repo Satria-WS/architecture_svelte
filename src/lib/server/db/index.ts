@@ -3,8 +3,9 @@ import Database from 'better-sqlite3';
 import * as schema from './schema.js';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { env } from '../env';
 
-const databaseUrl = process.env.DATABASE_URL ?? 'data/app.sqlite';
+const databaseUrl = env.DATABASE_URL;
 mkdirSync(dirname(databaseUrl), { recursive: true });
 const sqlite = new Database(databaseUrl);
 
