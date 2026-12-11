@@ -19,9 +19,10 @@ Review date: 2026-12-11
 - `npm run check`: passed
 - `npm run lint`: passed
 - `npm run test`: 13 tests passed
-- `npm run test:e2e`: 2 tests passed
+- `npm run test:e2e`: 4 tests passed, including axe-core WCAG 2.2 AA checks and readiness test
 - `npm run build`: passed
 - `npm audit --omit=dev`: 0 production vulnerabilities
+- `npm run db:backup`: verified SQLite online backup with `integrity_check`
 
 ## Production residual controls
 

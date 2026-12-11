@@ -135,14 +135,14 @@
 
 	.description.muted,
 	.no-date {
-		color: #a0a7b4;
+		color: #697386;
 	}
 
 	.task-meta {
 		display: flex;
 		align-items: center;
 		margin-top: auto;
-		color: #70798b;
+		color: #697386;
 		font-size: 0.78rem;
 	}
 
@@ -187,7 +187,7 @@
 	}
 
 	.icon-link {
-		color: #70798b;
+		color: #697386;
 		font-size: 0.76rem;
 		font-weight: 800;
 		text-decoration: none;

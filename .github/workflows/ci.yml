@@ -11,6 +11,10 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      DATABASE_URL: data/app.sqlite
+      ADMIN_EMAIL: e2e@example.com
+      ADMIN_PASSWORD: e2e-test-password-not-for-production
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -6,7 +6,7 @@
 
 <nav class="navbar">
 	<div class="navbar-inner">
-		<a href={resolve('/')} class="brand" aria-label="Task Manager beranda">
+		<a href={resolve('/')} class="brand">
 			<span class="brand-mark" aria-hidden="true">T</span>
 			<span>Task Manager</span>
 		</a>

@@ -42,6 +42,8 @@ This application uses SQLite with Drizzle ORM. The database file is located at `
 - **Generate migrations**: `npm run db:generate`
 - **Run migrations**: `npm run db:migrate`
 - **Seed development data**: `npm run db:seed`
+- **Create and verify an online backup**: `npm run db:backup`
+- **Reset an existing administrator password from `.env`**: `npm run db:reset-admin`
 
 ### SQLite setup
 
@@ -53,17 +55,25 @@ npm run db:seed
 npm run dev
 ```
 
-Do not commit real user data from `data/app.sqlite`. Back up the database while the application is stopped:
+Do not commit real user data from `data/app.sqlite`. Create a consistent SQLite online backup while the application is running:
 
-```powershell
-Copy-Item data/app.sqlite data/app.sqlite.backup
+```bash
+npm run db:backup
 ```
 
-Restore a backup with:
+The command writes a timestamped file under `backups/` using SQLite's online backup API and verifies
+it with `integrity_check`. Store backups outside the application host and encrypt them using your
+storage provider or backup system. Periodically test a restore to a separate database before relying
+on it.
+
+Restore only while the application is stopped:
 
 ```powershell
-Copy-Item data/app.sqlite.backup data/app.sqlite -Force
+Copy-Item backups\app-<timestamp>.sqlite data\app.sqlite -Force
 ```
+
+After restore, run `npm run db:migrate` and verify `/ready` returns `{"status":"ready"}`.
+The readiness endpoint checks database connectivity; it does not expose database details.
 
 ## Authentication and production security
 
@@ -75,6 +85,10 @@ Copy-Item data/app.sqlite.backup data/app.sqlite -Force
 - Put SQLite on an encrypted persistent volume; the application cannot provide disk encryption itself.
 - Keep regular encrypted backups and test restores.
 - Run migrations and deployments from a single instance for SQLite write consistency.
+- `/health` is a liveness check; `/ready` checks SQLite availability for local process supervision.
+- Playwright runs axe-core checks on login and the authenticated task list; these automated checks
+  supplement, but do not replace, manual keyboard and screen-reader testing.
+- CI runs CodeQL analysis and dependency audit; review alerts and Dependabot updates before release.
 
 ## Project Structure
 

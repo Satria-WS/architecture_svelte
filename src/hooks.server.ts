@@ -7,6 +7,7 @@ export const handle = async ({ event, resolve }) => {
 	const publicPath =
 		pathname === '/login' ||
 		pathname === '/health' ||
+		pathname === '/ready' ||
 		pathname.startsWith('/_app/') ||
 		pathname.startsWith('/favicon');
 

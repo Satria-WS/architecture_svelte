@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 
 async function login(page: import('@playwright/test').Page) {
 	await page.goto('/login');
-	await page.getByLabel('Email').fill('admin@example.com');
-	await page.getByLabel('Kata sandi').fill('change-this-local-password');
+	await page.getByLabel('Email').fill(process.env.ADMIN_EMAIL ?? '');
+	await page.getByLabel('Kata sandi').fill(process.env.ADMIN_PASSWORD ?? '');
 	await page.getByRole('button', { name: 'Masuk' }).click();
 	await expect(page).toHaveURL(/\/tasks/);
 }
@@ -55,4 +56,29 @@ test('supports search and status filters on mobile', async ({ page }) => {
 	await page.getByPlaceholder('Cari tugas...').fill('nonexistent');
 	await page.getByRole('button', { name: 'Cari' }).click();
 	await expect(page.getByRole('heading', { name: 'Tidak ada tugas ditemukan' })).toBeVisible();
+});
+
+test('login and task list meet WCAG 2.2 AA automated checks', async ({ page }) => {
+	const loginResponse = await page.goto('/login');
+	expect(loginResponse?.headers()['content-security-policy']).toContain("default-src 'self'");
+	expect(loginResponse?.headers()['x-content-type-options']).toBe('nosniff');
+
+	const loginA11y = await new AxeBuilder({ page })
+		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+		.analyze();
+	expect(loginA11y.violations).toEqual([]);
+
+	await login(page);
+	await page.goto('/tasks');
+	const tasksA11y = await new AxeBuilder({ page })
+		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+		.analyze();
+	expect(tasksA11y.violations).toEqual([]);
+});
+
+test('database readiness endpoint reports ready without leaking details', async ({ request }) => {
+	const response = await request.get('/ready');
+	expect(response.status()).toBe(200);
+	expect(await response.json()).toEqual({ status: 'ready' });
+	expect(response.headers()['cache-control']).toBe('no-store');
 });

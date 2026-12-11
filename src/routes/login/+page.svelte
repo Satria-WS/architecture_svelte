@@ -2,6 +2,10 @@
 	let { form } = $props();
 </script>
 
+<svelte:head>
+	<title>Masuk | Task Manager</title>
+</svelte:head>
+
 <main class="login-page">
 	<form method="POST" class="login-card">
 		<p class="eyebrow">Autentikasi</p>

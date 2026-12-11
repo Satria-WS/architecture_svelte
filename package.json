@@ -24,11 +24,13 @@
 		"db:migrate": "drizzle-kit migrate",
 		"db:seed": "tsx src/lib/server/db/seed.ts",
 		"db:reset-admin": "tsx scripts/reset-admin.ts",
+		"db:backup": "tsx scripts/backup-database.ts",
 		"test": "npm run test:unit -- --run",
 		"test:unit": "vitest",
 		"test:e2e": "playwright test"
 	},
 	"devDependencies": {
+		"@axe-core/playwright": "^4.14.1",
 		"@eslint/js": "^10.0.1",
 		"@playwright/test": "^1.65.1",
 		"@sveltejs/adapter-node": "^6.0.7",

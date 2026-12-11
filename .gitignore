@@ -31,3 +31,4 @@ data/app.sqlite
 data/app.sqlite-shm
 data/app.sqlite-wal
 data/app.sqlite-journal
+backups/
