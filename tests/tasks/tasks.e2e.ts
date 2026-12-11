@@ -4,19 +4,21 @@ test('creates, reads, updates, and deletes a task', async ({ page }) => {
 	const title = `Playwright task ${Date.now()}`;
 	const updatedTitle = `${title} updated`;
 	await page.goto('/tasks/new');
-	await page.getByLabel('Judul').fill(title);
+	await page.getByLabel('Judul tugas').fill(title);
 	await page.getByLabel('Deskripsi').fill('Created by Playwright');
-	await page.getByLabel('Status').selectOption('todo');
+	await page.getByRole('radio', { name: /Todo/ }).check();
 	await page.getByRole('button', { name: 'Buat tugas' }).click();
 
 	await expect(page).toHaveURL(/\/tasks$/);
-	await expect(page.getByRole('link', { name: title })).toBeVisible();
+	await expect(page.getByRole('link', { name: title, exact: true })).toBeVisible();
+	await page.getByRole('button', { name: 'Ubah status' }).click();
+	await expect(page.getByText('In progress', { exact: true })).toBeVisible();
 
-	await page.getByRole('link', { name: title }).click();
+	await page.getByRole('link', { name: title, exact: true }).click();
 	await expect(page).toHaveURL(/\/tasks\/\d+$/);
-	await page.getByLabel('Judul').fill(updatedTitle);
-	await page.getByLabel('Status').selectOption('done');
-	await page.getByRole('button', { name: 'Perbarui tugas' }).click();
+	await page.getByLabel('Judul tugas').fill(updatedTitle);
+	await page.getByText('Selesai', { exact: true }).click();
+	await page.getByRole('button', { name: 'Simpan perubahan' }).click();
 	await expect(page.getByText(updatedTitle)).toBeVisible();
 
 	page.once('dialog', (dialog) => dialog.accept());
@@ -38,5 +40,6 @@ test('supports search and status filters on mobile', async ({ page }) => {
 		)
 	).toBe(true);
 	await page.getByPlaceholder('Cari tugas...').fill('nonexistent');
-	await expect(page.getByText('No tasks found')).toBeVisible();
+	await page.getByRole('button', { name: 'Cari' }).click();
+	await expect(page.getByRole('heading', { name: 'Tidak ada tugas ditemukan' })).toBeVisible();
 });

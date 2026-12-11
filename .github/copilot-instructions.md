@@ -16,26 +16,30 @@ The UI and roadmap text are partly localized in Indonesian. Preserve that locali
 - Watch type-check: `npm run check:watch`
 - Format: `npm run format`
 - Lint and formatting check: `npm run lint`
-- Run unit tests once: `npm run test`
+- Run all unit tests once: `npm run test`
 - Run unit tests in watch mode: `npm run test:unit`
 - Run one Vitest file: `npm run test:unit -- --run tests/tasks/task-schema.spec.ts`
+- Run the Playwright suite: `npm run test:e2e`
+- Run one Playwright file: `npm run test:e2e -- tests/tasks/tasks.e2e.ts`
 - Generate a Drizzle migration: `npm run db:generate`
 - Apply Drizzle migrations: `npm run db:migrate`
 - Seed the database: `npm run db:seed`
 
-There is currently no `test:e2e` npm script. The Playwright configuration matches `**/*.e2e.{ts,js}` and starts `npm run build && npm run preview` on port 4173. Run a specific E2E file with `npx playwright test src/routes/demo/playwright/page.svelte.e2e.ts` if that file exists and is runnable.
+`npm run test` is the unit-test command: it runs `npm run test:unit -- --run`. A checked-in Playwright configuration does not currently define a web server or `baseURL`; ensure the app is reachable before running `npm run test:e2e`.
 
 ## Architecture and Data Flow
 
 - `src/routes/+layout.svelte` provides the shared layout and navbar.
-- `/tasks` route modules handle task list loading, filtering, creation, update, delete, and toggle actions.
-- `src/routes/tasks/**/+page.server.ts` is the FormData/action boundary. Dynamic IDs must be parsed and validated as positive integers on the server.
-- `src/lib/features/tasks/` contains task DTOs, Zod schemas, feature components, and server query/mutation wrappers.
+- `/tasks` route modules handle list loading and filtering; `/tasks/new` handles creation; `/tasks/[id]` handles detail/update/delete; dedicated toggle and delete route modules provide their actions.
+- `src/routes/tasks/**/+page.server.ts` is the FormData/action boundary. Parse dynamic IDs as positive integers and handle the not-found case on the server.
+- `src/lib/features/tasks/` contains task DTOs, Zod-adjacent feature types/schemas, reusable task components, and server query/mutation wrappers.
+- `src/lib/server/db/validate.ts` contains the server-validation schemas used by route actions. Keep it distinct from UI-only DTOs.
 - `src/lib/server/db/index.ts` owns the Better SQLite connection and enables WAL plus foreign-key checks.
 - `src/lib/server/db/schema.ts` defines the Drizzle `task` table and inferred database types.
-- `src/lib/server/db/mutations.ts` contains direct insert/update/delete operations.
+- `src/lib/server/db/mutations.ts` contains direct insert/update/delete/status operations; `src/lib/features/tasks/server/mutations.ts` adapts feature inputs to those operations.
 - `data/app.sqlite` is the local SQLite database. `drizzle/` contains migrations.
 - The app uses Node adapter configuration through Vite/SvelteKit rather than a standalone library package entry point. `src/lib/index.ts` is intentionally not the application API.
+- `.mcp.json` configures a headless Playwright MCP server with an isolated browser profile.
 
 Keep routes thin. Put validation in Zod schemas, database reads in feature/server query modules, database writes in server mutation modules, and reusable UI in feature components. Do not import `src/lib/server/**` from `.svelte` or browser-only code.
 
@@ -58,7 +62,7 @@ Keep routes thin. Put validation in Zod schemas, database reads in feature/serve
 
 ## Repository Guidance
 
-- Follow `QWEN.md` and `AGENTS.md` for repository-specific AI workflow and naming/security rules.
+- Follow `AGENTS.md` for repository-specific AI workflow and naming/security rules.
 - `reusable_project_plan_template (1).txt` is the implementation roadmap. Preserve roadmap checkbox text and status; do not mark an item complete until implementation and relevant verification are finished.
 - The README is useful for setup, but package scripts and the current tree are authoritative. In particular, the repository is already in application mode and has a Node adapter dependency.
 - The test suite includes schema/query tests under `tests/tasks`. Before changing database modules or route actions, run the smallest relevant Vitest file, then `npm run check`.

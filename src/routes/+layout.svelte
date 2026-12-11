@@ -1,8 +1,9 @@
 <script lang="ts">
+	import './layout.css';
 	import Navbar from '../lib/components/shared/navbar.svelte';
 </script>
 
-<div class="min-h-screen bg-gray-100">
+<div class="app-shell">
 	<Navbar />
 	<slot />
 </div>
